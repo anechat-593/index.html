@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MG MedSafe - Myasthenia Gravis Medication Checker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #2563eb;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Medical Disclaimer Banner -->
+    <div class="bg-slate-900 text-white text-xs sm:text-sm py-2.5 px-4 text-center">
+        <span class="font-semibold text-amber-400">IMPORTANT MEDICAL DISCLAIMER:</span> This tool is for informational purposes only and is not a substitute for professional medical advice. Always consult her neurologist or pharmacist before starting or stopping any medication.
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="bg-teal-600 text-white p-2.5 rounded-xl shadow-sm shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">MG MedSafe</h1>
+                    <p class="text-xs text-slate-500">Myasthenia Gravis Medication Safety Checker</p>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <button onclick="toggleBulkModal()" class="bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 border border-slate-300 font-semibold text-sm px-4 py-3 rounded-xl transition flex items-center justify-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-teal-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>Bulk Add List</span>
+                </button>
+                <button onclick="toggleEmergencyCard()" class="bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white border-2 border-rose-700 font-bold text-sm sm:text-base px-5 py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2.5 ring-2 ring-rose-500/30">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                    <span class="tracking-wide uppercase">Emergency Alert Card</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- Search & Instant Check Box -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <label for="medInput" class="block text-base sm:text-lg font-semibold text-slate-900 mb-1">
+                Check a Medication or Active Ingredient
+            </label>
+            <p class="text-sm text-slate-500 mb-4">
+                Type a generic name (e.g., <span class="font-medium text-slate-700">Ciprofloxacin</span>, <span class="font-medium text-slate-700">Ibuprofen</span>) or a brand name to check safety.
+            </p>
+            
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-grow">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <svg class="h-5 w-5 text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="medInput" 
+                        placeholder="Enter medication name..." 
+                        class="w-full pl-10 pr-10 py-3.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 focus:bg-white transition text-base"
+                        oninput="handleSearchInput()"
+                        onkeydown="if(event.key === 'Enter') checkWithAI()"
+                    >
+                    <button 
+                        id="clearBtn" 
+                        onclick="clearSearch()" 
+                        class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
+                        aria-label="Clear search"
+                    >
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                    <button 
+                        onclick="searchSavedMeds()" 
+                        id="listSearchBtn"
+                        class="flex-1 sm:flex-initial bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white font-semibold px-4 sm:px-5 py-3.5 rounded-xl shadow-sm transition flex items-center justify-center space-x-2"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Search List</span>
+                    </button>
+                    <button 
+                        onclick="checkWithAI()" 
+                        id="aiSearchBtn"
+                        class="flex-1 sm:flex-initial bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-semibold px-4 sm:px-5 py-3.5 rounded-xl shadow-sm transition flex items-center justify-center space-x-2"
+                        title="Search live online medical sources for any medicine"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Live Online Check</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Prominent Instant Verdict Banner (Appears directly under search bar) -->
+            <div id="instantVerdictBanner" class="hidden mt-4 rounded-2xl p-4 sm:p-5 shadow-md transition-all">
+                <!-- Populated dynamically by JS -->
+            </div>
+
+            <!-- Quick-Jump Category Buttons (No Scrolling Needed) -->
+            <div class="mt-4 pt-4 border-t border-slate-100">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Quick Jump to Saved Medicines:</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="scrollToConsultLog()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition">
+                            Doctor Log (<span id="count-log">0</span>)
+                        </button>
+                        <button onclick="quickJumpFilter('all')" id="filter-all" class="filter-btn text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-white transition">
+                            Show All (<span id="count-all">0</span>)
+                        </button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                    <button onclick="quickJumpFilter('red')" id="filter-red" class="filter-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 p-2.5 sm:p-3 rounded-xl text-xs sm:text-sm font-bold bg-red-50 text-red-700 border-2 border-red-200 hover:bg-red-100 transition shadow-sm">
+                        <span class="w-3 h-3 rounded-full bg-red-600 shrink-0"></span>
+                        <span class="text-center">Do Not Use (<span id="count-red">0</span>)</span>
+                    </button>
+                    <button onclick="quickJumpFilter('orange')" id="filter-orange" class="filter-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 p-2.5 sm:p-3 rounded-xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-800 border-2 border-amber-200 hover:bg-amber-100 transition shadow-sm">
+                        <span class="w-3 h-3 rounded-full bg-amber-500 shrink-0"></span>
+                        <span class="text-center">Caution (<span id="count-orange">0</span>)</span>
+                    </button>
+                    <button onclick="quickJumpFilter('green')" id="filter-green" class="filter-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 p-2.5 sm:p-3 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-800 border-2 border-emerald-200 hover:bg-emerald-100 transition shadow-sm">
+                        <span class="w-3 h-3 rounded-full bg-emerald-600 shrink-0"></span>
+                        <span class="text-center">Safe (<span id="count-green">0</span>)</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI Result Container (Hidden by default) -->
+        <section id="aiResultSection" class="hidden">
+            <div id="aiLoading" class="hidden bg-white rounded-2xl border border-slate-200 p-6 flex flex-col items-center justify-center text-center space-y-3 shadow-sm">
+                <div class="loader"></div>
+                <div>
+                    <p class="font-semibold text-slate-800">Analyzing medication safety profile...</p>
+                    <p class="text-xs text-slate-500">Checking neuromuscular junction effects and MG clinical guidelines</p>
+                </div>
+            </div>
+
+            <div id="aiResultCard" class="hidden rounded-2xl border-2 p-5 sm:p-6 shadow-md transition-all">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </section>
+
+        <!-- Database Results List -->
+        <section id="medListSection" class="space-y-3 scroll-mt-24">
+            <div class="flex items-center justify-between">
+                <h2 id="listHeading" class="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                    Common Medications Reference
+                </h2>
+                <span id="resultCount" class="text-xs font-medium text-slate-400"></span>
+            </div>
+
+            <!-- Cards Container -->
+            <div id="medList" class="grid grid-cols-1 gap-3">
+                <!-- Populated dynamically by JS -->
+            </div>
+
+            <!-- Empty State when search matches nothing in local DB -->
+            <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
+                <div class="mx-auto w-12 h-12 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+                <h3 class="text-base font-semibold text-slate-900">Not in the quick-reference list</h3>
+                <p class="text-sm text-slate-500 max-w-md mx-auto">
+                    We didn't find "<span id="emptySearchTerm" class="font-semibold text-slate-700"></span>" in our offline quick list. Click below to run an AI clinical lookup for this medication.
+                </p>
+                <div class="pt-2">
+                    <button onclick="checkWithAI()" class="bg-teal-600 hover:bg-teal-700 text-white font-semibold px-5 py-2.5 rounded-xl shadow-sm transition inline-flex items-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Analyze with AI Medical Lookup</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Doctor Consultation & Check Log -->
+        <section id="consultLogSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4 scroll-mt-24">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Doctor Consultation & Medication Check Log</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Keep track of doctors consulted, questions asked, and every medication checked with them.</p>
+                </div>
+                <button onclick="clearConsultLog()" id="clearLogBtn" class="hidden self-start sm:self-auto text-xs font-semibold text-slate-500 hover:text-red-600 px-2.5 py-1.5 rounded-lg hover:bg-red-50 transition">
+                    Clear Log
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label for="doctorNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                        Doctor / Clinician / Clinic
+                    </label>
+                    <input
+                        type="text"
+                        id="doctorNameInput"
+                        placeholder="e.g., Dr. Patel (Neurology) or GP"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
+                    >
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="consultNoteInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                        Consultation Note / Prescription Context (Optional)
+                    </label>
+                    <div class="flex gap-2">
+                        <input
+                            type="text"
+                            id="consultNoteInput"
+                            placeholder="e.g., Discussed chest infection antibiotic option with doctor"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
+                            onkeydown="if(event.key === 'Enter') logManualConsultationNote()"
+                        >
+                        <button onclick="logManualConsultationNote()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shrink-0">
+                            Save Note
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="consultLogList" class="space-y-2.5">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Emergency Modal -->
+    <div id="emergencyModal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border-2 border-rose-600 my-auto">
+            <div class="bg-rose-600 text-white px-6 py-5 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <div>
+                        <h3 class="font-extrabold text-xl sm:text-2xl tracking-tight uppercase">Myasthenia Gravis Alert</h3>
+                        <p class="text-rose-100 text-xs sm:text-sm font-medium">Critical Medical Safety Notice</p>
+                    </div>
+                </div>
+                <button onclick="toggleEmergencyCard()" class="text-rose-100 hover:text-white bg-rose-700/60 hover:bg-rose-700 p-2 rounded-xl transition" aria-label="Close emergency card">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6 sm:p-8 space-y-5 text-base text-slate-700">
+                <p class="font-bold text-slate-900 text-base sm:text-lg">
+                    Show this screen to any doctor, dentist, nurse, or paramedic before receiving treatment:
+                </p>
+                <div class="bg-rose-50 border-2 border-rose-300 rounded-xl p-4 sm:p-5 space-y-2 text-rose-950">
+                    <p class="font-extrabold text-base sm:text-lg text-rose-700">⚠️ PATIENT HAS MYASTHENIA GRAVIS (MG)</p>
+                    <p class="text-sm sm:text-base leading-relaxed font-medium">Certain medications can trigger life-threatening respiratory failure (Myasthenic Crisis) by blocking neuromuscular transmission.</p>
+                </div>
+                <div class="space-y-2.5">
+                    <p class="font-bold text-slate-900 text-base sm:text-lg">Strictly Avoid / Extreme Caution:</p>
+                    <ul class="list-disc pl-5 space-y-2 text-sm sm:text-base text-slate-700 leading-relaxed">
+                        <li><strong class="text-slate-900">Antibiotics:</strong> Fluoroquinolones (Ciprofloxacin, Levofloxacin), Aminoglycosides (Gentamicin), Macrolides (Azithromycin, Erythromycin), Telithromycin.</li>
+                        <li><strong class="text-slate-900">IV Magnesium:</strong> Magnesium Sulfate (can cause rapid respiratory paralysis).</li>
+                        <li><strong class="text-slate-900">Anesthetics / Muscle Relaxants:</strong> Neuromuscular blocking agents require drastically reduced dosing and specialist monitoring.</li>
+                        <li><strong class="text-slate-900">Heart / BP Meds:</strong> Beta-blockers, Calcium channel blockers, Procainamide, Quinidine.</li>
+                        <li><strong class="text-slate-900">Botox:</strong> Botulinum toxin injections.</li>
+                    </ul>
+                </div>
+                <div class="pt-3 flex justify-end">
+                    <button onclick="toggleEmergencyCard()" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold text-base px-6 py-3.5 rounded-xl transition shadow-sm">
+                        Close Alert Card
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Add / Import Modal -->
+    <div id="bulkModal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 my-auto">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-2.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-teal-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <div>
+                        <h3 class="font-bold text-lg">Bulk Add Medications to Saved List</h3>
+                        <p class="text-slate-300 text-xs">Paste an online list or multiple drug names to classify and save</p>
+                    </div>
+                </div>
+                <button onclick="toggleBulkModal()" class="text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 p-2 rounded-xl transition" aria-label="Close bulk add modal">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <label for="bulkTextInput" class="block text-sm font-semibold text-slate-900 mb-1">
+                        Paste Medication List (one per line, comma-separated, or copied text)
+                    </label>
+                    <p class="text-xs text-slate-500 mb-2">
+                        Example: <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">Clindamycin, Vancomycin, Haloperidol, Lithium, Timolol eye drops</span>
+                    </p>
+                    <textarea 
+                        id="bulkTextInput" 
+                        rows="5" 
+                        placeholder="Paste medications from an online MG list, discharge summary, or prescription list..."
+                        class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white text-sm"
+                    ></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="bulkModeSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                            Classification Method
+                        </label>
+                        <select id="bulkModeSelect" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="ai">Auto-Classify Each with AI (Recommended)</option>
+                            <option value="red">Mark All as RED (Do Not Use / Unsafe)</option>
+                            <option value="orange">Mark All as ORANGE (Use With Caution)</option>
+                            <option value="green">Mark All as GREEN (Safe)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button 
+                            onclick="processBulkAdd()" 
+                            id="bulkSubmitBtn"
+                            class="w-full bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center space-x-2 h-[42px]"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                            </svg>
+                            <span>Process & Save to List</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Status / Feedback Area -->
+                <div id="bulkStatusBox" class="hidden rounded-xl p-4 text-sm border"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Curated offline clinical database based on MGFA (Myasthenia Gravis Foundation of America) & NHS guidelines
+        const defaultMedicationsDB = [
+            // RED: DO NOT USE / CONTRAINDICATED
+            {
+                name: "Ciprofloxacin / Levofloxacin / Moxifloxacin",
+                category: "Antibiotic (Fluoroquinolones)",
+                status: "red",
+                reason: "FDA Black Box Warning for Myasthenia Gravis. Can cause severe, rapid muscle weakness and life-threatening breathing failure (myasthenic crisis).",
+                alternatives: "Ask doctor for Amoxicillin, Cephalexin, or Nitrofurantoin instead."
+            },
+            {
+                name: "Gentamicin / Tobramycin / Amikacin / Streptomycin",
+                category: "Antibiotic (Aminoglycosides)",
+                status: "red",
+                reason: "Directly blocks acetylcholine release at the neuromuscular junction, causing severe paralysis and respiratory depression.",
+                alternatives: "Avoid systemic use unless life-threatening with no alternative."
+            },
+            {
+                name: "Telithromycin (Ketek)",
+                category: "Antibiotic (Ketolide)",
+                status: "red",
+                reason: "Strictly contraindicated in Myasthenia Gravis due to fatal and life-threatening acute respiratory failure.",
+                alternatives: "Never use in MG patients."
+            },
+            {
+                name: "Magnesium Sulfate (IV / High-Dose Injection)",
+                category: "Electrolyte / Obstetric / Cardiac",
+                status: "red",
+                reason: "Magnesium blocks calcium channels at nerve endings, stopping acetylcholine release and causing sudden, severe muscle paralysis.",
+                alternatives: "Alert hospital staff immediately before any IV infusions."
+            },
+            {
+                name: "Botulinum Toxin (Botox / Dysport)",
+                category: "Neuromuscular Blocker / Cosmetic & Medical",
+                status: "red",
+                reason: "Paralyzes muscles by blocking acetylcholine release; can spread beyond injection site and cause severe swallowing/breathing issues.",
+                alternatives: "Avoid cosmetic and elective injections."
+            },
+            {
+                name: "Quinine / Quinidine / Procainamide",
+                category: "Antiarrhythmic / Leg Cramps / Antimalarial",
+                status: "red",
+                reason: "Decreases excitability of the motor end-plate and directly worsens myasthenic muscle weakness.",
+                alternatives: "Discuss alternative heart rhythm medications with cardiologist."
+            },
+            {
+                name: "Hydroxychloroquine (Plaquenil) / Chloroquine",
+                category: "Antimalarial / Autoimmune",
+                status: "red",
+                reason: "Can directly impair neuromuscular transmission and trigger or severely worsen Myasthenia Gravis symptoms.",
+                alternatives: "Consult neurologist before use."
+            },
+            {
+                name: "D-Penicillamine",
+                category: "Chelating Agent / Rheumatoid Arthritis",
+                status: "red",
+                reason: "Known to induce autoimmune Myasthenia Gravis and severely exacerbate existing MG.",
+                alternatives: "Strictly contraindicated."
+            },
+            {
+                name: "Immune Checkpoint Inhibitors (Pembrolizumab, Nivolumab)",
+                category: "Cancer Immunotherapy",
+                status: "red",
+                reason: "Can trigger severe, fulminant MG flare-ups and myocarditis.",
+                alternatives: "Requires close oncology and neurology co-management."
+            },
+
+            // ORANGE: USE WITH CAUTION
+            {
+                name: "Azithromycin (Z-Pak) / Erythromycin / Clarithromycin",
+                category: "Antibiotic (Macrolide)",
+                status: "orange",
+                reason: "Can worsen MG weakness in some patients, though less consistently than fluoroquinolones. Should only be used if no safer alternative exists.",
+                alternatives: "Amoxicillin or Cephalosporins are generally preferred first-line."
+            },
+            {
+                name: "Propranolol / Metoprolol / Atenolol",
+                category: "Blood Pressure / Heart (Beta-Blockers)",
+                status: "orange",
+                reason: "Beta-blockers can interfere with neuromuscular transmission and mask symptoms or increase fatigue and weakness.",
+                alternatives: "If needed for heart conditions, start at very low doses under close supervision."
+            },
+            {
+                name: "Amlodipine / Verapamil / Diltiazem",
+                category: "Blood Pressure (Calcium Channel Blockers)",
+                status: "orange",
+                reason: "Can reduce acetylcholine release at nerve endings, potentially worsening muscle weakness in some individuals.",
+                alternatives: "ACE inhibitors (e.g., Lisinopril) or ARBs (e.g., Losartan) are often better tolerated."
+            },
+            {
+                name: "Prednisone / Prednisolone (High Dose)",
+                category: "Corticosteroid",
+                status: "orange",
+                reason: "Although used to treat MG long-term, starting high-dose steroids can paradoxically cause a temporary, severe worsening of weakness in the first 1–2 weeks.",
+                alternatives: "Usually started at a low dose and increased slowly, or initiated in hospital."
+            },
+            {
+                name: "Diazepam (Valium) / Lorazepam (Ativan)",
+                category: "Sedative / Anxiety (Benzodiazepines)",
+                status: "orange",
+                reason: "Causes muscle relaxation and can suppress respiratory drive, which is risky if breathing or swallowing muscles are weak.",
+                alternatives: "Use lowest effective dose; avoid during active MG flares."
+            },
+            {
+                name: "Gabapentin / Pregabalin",
+                category: "Nerve Pain / Seizures",
+                status: "orange",
+                reason: "Can occasionally unmask or worsen myasthenic weakness and cause fatigue.",
+                alternatives: "Monitor closely for increased drooping eyelids or limb fatigue when starting."
+            },
+            {
+                name: "Atorvastatin / Simvastatin / Rosuvastatin",
+                category: "Cholesterol (Statins)",
+                status: "orange",
+                reason: "Statins can cause general muscle aches (myopathy) and have occasionally been reported to worsen MG symptoms.",
+                alternatives: "Usually safe for most MG patients, but report any new weakness promptly."
+            },
+            {
+                name: "Iodinated Contrast Dye (CT Scans)",
+                category: "Diagnostic Imaging Dye",
+                status: "orange",
+                reason: "Older contrast agents caused MG flares; modern non-ionic dyes are much safer, though rare exacerbations still occur.",
+                alternatives: "Inform radiologist of MG diagnosis before any CT scan with contrast."
+            },
+            {
+                name: "Diphenhydramine (Benadryl)",
+                category: "Antihistamine (First-Generation)",
+                status: "orange",
+                reason: "Has anticholinergic properties that can cause drowsiness and occasionally affect muscle fatigue or dry secretions.",
+                alternatives: "Second-generation antihistamines like Cetirizine or Loratadine are preferred."
+            },
+
+            // GREEN: GENERALLY CONSIDERED SAFE
+            {
+                name: "Paracetamol (Acetaminophen / Tylenol)",
+                category: "Pain Relief / Fever",
+                status: "green",
+                reason: "Does not affect the neuromuscular junction. Considered the safest first-line pain reliever and fever reducer for MG.",
+                alternatives: "Follow standard daily dosage limits."
+            },
+            {
+                name: "Ibuprofen (Advil / Nurofen) / Naproxen",
+                category: "Anti-inflammatory Pain Relief (NSAIDs)",
+                status: "green",
+                reason: "Generally safe for Myasthenia Gravis and does not interfere with muscle strength.",
+                alternatives: "Take with food to protect the stomach."
+            },
+            {
+                name: "Amoxicillin / Augmentin (Co-amoxiclav)",
+                category: "Antibiotic (Penicillin)",
+                status: "green",
+                reason: "Penicillins do not impair neuromuscular transmission and are generally considered safe first-line antibiotics for MG patients.",
+                alternatives: "Ensure no penicillin allergy."
+            },
+            {
+                name: "Cephalexin / Cefuroxime / Ceftriaxone",
+                category: "Antibiotic (Cephalosporin)",
+                status: "green",
+                reason: "Safe antibiotic class for Myasthenia Gravis; does not worsen muscle weakness.",
+                alternatives: "Standard medical dosing applies."
+            },
+            {
+                name: "Nitrofurantoin / Trimethoprim",
+                category: "Antibiotic (UTI Treatment)",
+                status: "green",
+                reason: "Generally well-tolerated and safe for treating urinary tract infections in people with MG.",
+                alternatives: "Preferred over Ciprofloxacin for UTIs."
+            },
+            {
+                name: "Cetirizine (Zyrtec) / Loratadine (Claritin) / Fexofenadine",
+                category: "Allergy / Antihistamine",
+                status: "green",
+                reason: "Non-drowsy, second-generation antihistamines are safe and do not interfere with MG medications like Pyridostigmine.",
+                alternatives: "Preferred over older sedating antihistamines."
+            },
+            {
+                name: "Omeprazole / Lansoprazole / Famotidine",
+                category: "Acid Reflux / Stomach Protection",
+                status: "green",
+                reason: "Proton pump inhibitors and H2 blockers are safe in MG and are often prescribed alongside steroids to protect the stomach.",
+                alternatives: "Safe for regular use."
+            },
+            {
+                name: "Lisinopril / Ramipril / Losartan",
+                category: "Blood Pressure (ACE Inhibitors / ARBs)",
+                status: "green",
+                reason: "Do not interfere with neuromuscular transmission and are preferred blood pressure medications for MG patients.",
+                alternatives: "Safer alternative to Beta-blockers."
+            },
+            {
+                name: "Sertraline / Citalopram / Escitalopram",
+                category: "Antidepressant (SSRIs)",
+                status: "green",
+                reason: "SSRIs do not worsen neuromuscular weakness and are generally considered safe for managing mood or anxiety in MG.",
+                alternatives: "Avoid older tricyclic antidepressants (like Amitriptyline) which have strong anticholinergic effects."
+            },
+            {
+                name: "Metformin",
+                category: "Diabetes Medication",
+                status: "green",
+                reason: "Safe for managing blood sugar in patients with Myasthenia Gravis (especially useful if steroids raise blood sugar).",
+                alternatives: "Standard monitoring applies."
+            }
+        ];
+
+        const STORAGE_KEY = 'mg_medsafe_custom_meds_v1';
+        const LOG_STORAGE_KEY = 'mg_medsafe_consult_log_v1';
+        let customMedications = [];
+        let consultLog = [];
+        let medicationsDB = [];
+        let currentFilter = 'all';
+
+        // Load saved custom medications & consultation history from browser storage
+        function loadMedications() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                customMedications = saved ? JSON.parse(saved) : [];
+            } catch (e) {
+                customMedications = [];
+            }
+            try {
+                const savedLog = localStorage.getItem(LOG_STORAGE_KEY);
+                consultLog = savedLog ? JSON.parse(savedLog) : [];
+            } catch (e) {
+                consultLog = [];
+            }
+            medicationsDB = [...customMedications, ...defaultMedicationsDB];
+        }
+
+        function saveConsultLog() {
+            try {
+                localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(consultLog));
+            } catch (e) {
+                // Ignore storage quota errors
+            }
+            renderConsultLog();
+        }
+
+        function recordMedicationCheck({ medication, status, sourceLabel, note }) {
+            const doctorInput = document.getElementById('doctorNameInput');
+            const noteInput = document.getElementById('consultNoteInput');
+            const doctor = doctorInput ? doctorInput.value.trim() : '';
+            const extraNote = note !== undefined ? note.trim() : (noteInput ? noteInput.value.trim() : '');
+
+            const entry = {
+                id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                timestamp: new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+                medication: medication,
+                status: status || 'orange',
+                sourceLabel: sourceLabel || 'Checked',
+                doctor: doctor,
+                note: extraNote
+            };
+
+            consultLog = [entry, ...consultLog].slice(0, 100);
+            if (noteInput && note === undefined && extraNote) {
+                noteInput.value = '';
+            }
+            saveConsultLog();
+        }
+
+        function logManualConsultationNote() {
+            const doctorInput = document.getElementById('doctorNameInput');
+            const noteInput = document.getElementById('consultNoteInput');
+            const currentMedQuery = document.getElementById('medInput').value.trim();
+            const doctor = doctorInput.value.trim();
+            const note = noteInput.value.trim();
+
+            if (!doctor && !note && !currentMedQuery) return;
+
+            const existingTopMatch = currentMedQuery
+                ? medicationsDB.find(m => m.name.toLowerCase().includes(currentMedQuery.toLowerCase()))
+                : null;
+
+            recordMedicationCheck({
+                medication: currentMedQuery || 'General Consultation Note',
+                status: existingTopMatch ? existingTopMatch.status : 'green',
+                sourceLabel: 'Doctor Note',
+                note: note || (doctor ? `Consulted ${doctor}` : 'Consultation note recorded')
+            });
+
+            noteInput.value = '';
+        }
+
+        function deleteLogEntry(id) {
+            consultLog = consultLog.filter(item => item.id !== id);
+            saveConsultLog();
+        }
+
+        function clearConsultLog() {
+            consultLog = [];
+            saveConsultLog();
+        }
+
+        function scrollToConsultLog() {
+            const logEl = document.getElementById('consultLogSection');
+            if (logEl) {
+                logEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function renderConsultLog() {
+            const listEl = document.getElementById('consultLogList');
+            const countEl = document.getElementById('count-log');
+            const clearBtn = document.getElementById('clearLogBtn');
+
+            if (countEl) countEl.textContent = consultLog.length;
+            if (!listEl) return;
+
+            if (consultLog.length === 0) {
+                if (clearBtn) clearBtn.classList.add('hidden');
+                listEl.innerHTML = `
+                    <p class="text-xs sm:text-sm text-slate-400 italic py-2">
+                        No medication checks logged yet. Whenever she checks a medicine or adds a doctor note, it will appear here with the date, time, and clinician name.
+                    </p>
+                `;
+                return;
+            }
+
+            if (clearBtn) clearBtn.classList.remove('hidden');
+
+            const badgeStyles = {
+                red: 'bg-red-100 text-red-800 border-red-200',
+                orange: 'bg-amber-100 text-amber-900 border-amber-200',
+                green: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            };
+            const badgeText = {
+                red: 'AVOID / RED',
+                orange: 'CAUTION / ORANGE',
+                green: 'SAFE / GREEN'
+            };
+
+            listEl.innerHTML = consultLog.map(item => `
+                <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-slate-900">${escapeHTML(item.medication)}</span>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${badgeStyles[item.status] || badgeStyles.orange}">
+                                ${badgeText[item.status] || 'CHECKED'}
+                            </span>
+                            <span class="text-[11px] font-medium text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
+                                ${escapeHTML(item.sourceLabel)}
+                            </span>
+                            <span class="text-[11px] text-slate-400">${escapeHTML(item.timestamp)}</span>
+                        </div>
+                        ${item.doctor ? `<p class="text-xs font-semibold text-teal-800">Clinician: ${escapeHTML(item.doctor)}</p>` : ''}
+                        ${item.note ? `<p class="text-xs text-slate-600">${escapeHTML(item.note)}</p>` : ''}
+                    </div>
+                    <button onclick="deleteLogEntry('${item.id}')" class="text-slate-400 hover:text-red-600 p-1 rounded-lg hover:bg-red-50 transition shrink-0" title="Remove log entry" aria-label="Remove log entry">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function saveCustomMedications() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(customMedications));
+            } catch (e) {
+                // Ignore storage quota errors
+            }
+            medicationsDB = [...customMedications, ...defaultMedicationsDB];
+            updateCategoryCounts();
+            renderMedList();
+        }
+
+        function addOrUpdateCustomMed(entry) {
+            const normalizedName = entry.name.trim().toLowerCase();
+            // Remove existing custom entry with the exact same name so we don't create duplicates
+            customMedications = customMedications.filter(m => m.name.trim().toLowerCase() !== normalizedName);
+            customMedications = [{
+                id: 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                isCustom: true,
+                ...entry
+            }, ...customMedications];
+            saveCustomMedications();
+        }
+
+        function deleteCustomMed(id) {
+            customMedications = customMedications.filter(m => m.id !== id);
+            saveCustomMedications();
+        }
+
+        function updateCategoryCounts() {
+            const counts = { all: medicationsDB.length, red: 0, orange: 0, green: 0 };
+            medicationsDB.forEach(med => {
+                if (counts[med.status] !== undefined) {
+                    counts[med.status]++;
+                }
+            });
+            document.getElementById('count-all').textContent = counts.all;
+            document.getElementById('count-red').textContent = counts.red;
+            document.getElementById('count-orange').textContent = counts.orange;
+            document.getElementById('count-green').textContent = counts.green;
+        }
+
+        function scrollToMedList() {
+            const listSection = document.getElementById('medListSection');
+            if (listSection) {
+                listSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // Initialize view on page load
+        window.onload = () => {
+            loadMedications();
+            updateCategoryCounts();
+            renderMedList();
+            renderConsultLog();
+        };
+
+        function toggleBulkModal() {
+            const modal = document.getElementById('bulkModal');
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) {
+                document.getElementById('bulkStatusBox').classList.add('hidden');
+                document.getElementById('bulkTextInput').focus();
+            }
+        }
+
+        async function processBulkAdd() {
+            const rawText = document.getElementById('bulkTextInput').value.trim();
+            const mode = document.getElementById('bulkModeSelect').value;
+            const statusBox = document.getElementById('bulkStatusBox');
+            const submitBtn = document.getElementById('bulkSubmitBtn');
+
+            if (!rawText) {
+                statusBox.className = "rounded-xl p-3.5 text-sm border border-amber-300 bg-amber-50 text-amber-900";
+                statusBox.textContent = "Please paste or type at least one medication name first.";
+                statusBox.classList.remove('hidden');
+                return;
+            }
+
+            // Manual quick-add mode (no API call needed if user already knows the list is Red/Orange/Green)
+            if (mode !== 'ai') {
+                const items = rawText
+                    .split(/[\n,;•]+/)
+                    .map(s => s.replace(/^[-*•\d.)\s]+/, '').trim())
+                    .filter(s => s.length > 1);
+
+                if (items.length === 0) return;
+
+                const defaultReasonMap = {
+                    red: "Added from personal/online unsafe medication list. Strictly avoid unless cleared by your neurologist.",
+                    orange: "Added from personal/online caution list. Use only under medical supervision.",
+                    green: "Added from personal/online safe medication list."
+                };
+
+                const newEntries = items.map((name, idx) => ({
+                    id: 'custom_' + Date.now() + '_' + idx,
+                    isCustom: true,
+                    name: name,
+                    category: "Imported Medication",
+                    status: mode,
+                    reason: defaultReasonMap[mode],
+                    alternatives: "Verify with pharmacist or neurologist."
+                }));
+
+                customMedications = [...newEntries, ...customMedications];
+                saveCustomMedications();
+
+                document.getElementById('bulkTextInput').value = '';
+                statusBox.className = "rounded-xl p-3.5 text-sm border border-emerald-300 bg-emerald-50 text-emerald-900 font-medium";
+                statusBox.textContent = `Successfully added ${newEntries.length} medication(s) to your saved list!`;
+                statusBox.classList.remove('hidden');
+
+                setTimeout(() => {
+                    toggleBulkModal();
+                    quickJumpFilter(mode);
+                }, 900);
+                return;
+            }
+
+            // AI Auto-Classify Bulk Mode
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
+            statusBox.className = "rounded-xl p-4 text-sm border border-slate-200 bg-slate-50 text-slate-800 flex items-center space-x-3";
+            statusBox.innerHTML = `<div class="loader shrink-0"></div><span>Extracting medications and checking Myasthenia Gravis safety profiles...</span>`;
+            statusBox.classList.remove('hidden');
+
+            const systemPrompt = `You are a clinical pharmacology assistant specializing in Myasthenia Gravis (MG) medication safety (referencing MGFA and NHS guidelines).
+            The user has pasted a raw list or block of text containing one or more medication names (possibly copied from an online MG warning list or prescription).
+            Extract every distinct medication/substance mentioned and classify each for a patient with Myasthenia Gravis:
+            - "red": Contraindicated / Do Not Use (e.g., Fluoroquinolones, Aminoglycosides, Telithromycin, IV Magnesium, Botulinum toxin, Quinine/Quinidine, Hydroxychloroquine, D-Penicillamine, Checkpoint inhibitors).
+            - "orange": Use With Caution (e.g., Macrolides, Clindamycin, Vancomycin, Beta-blockers, Calcium channel blockers, high-dose steroids, Benzodiazepines, Lithium, Haloperidol, Gabapentin, Statins, ophthalmic beta-blockers like Timolol).
+            - "green": Generally Considered Safe.`;
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: `Extract and evaluate all medications from this text for Myasthenia Gravis safety:\n\n${rawText}` }]
+                }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                name: { type: "STRING", description: "Standardized generic and brand name" },
+                                category: { type: "STRING", description: "Drug class" },
+                                status: { type: "STRING", enum: ["red", "orange", "green"] },
+                                reason: { type: "STRING", description: "Concise explanation of MG risk or safety" },
+                                alternatives: { type: "STRING", description: "Clinical note or safer alternative" }
+                            },
+                            required: ["name", "category", "status", "reason", "alternatives"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text) throw new Error("No structured list returned.");
+
+                const parsedList = JSON.parse(text);
+                if (!Array.isArray(parsedList) || parsedList.length === 0) {
+                    throw new Error("Could not detect any medications in that text.");
+                }
+
+                const newEntries = parsedList.map((item, idx) => ({
+                    id: 'custom_' + Date.now() + '_' + idx,
+                    isCustom: true,
+                    name: item.name,
+                    category: item.category,
+                    status: item.status,
+                    reason: item.reason,
+                    alternatives: item.alternatives
+                }));
+
+                customMedications = [...newEntries, ...customMedications];
+                saveCustomMedications();
+
+                document.getElementById('bulkTextInput').value = '';
+                statusBox.className = "rounded-xl p-3.5 text-sm border border-emerald-300 bg-emerald-50 text-emerald-900 font-medium";
+                statusBox.textContent = `Classified & saved ${newEntries.length} medication(s) to your permanent list!`;
+
+                setTimeout(() => {
+                    toggleBulkModal();
+                    quickJumpFilter('all');
+                }, 1000);
+            } catch (error) {
+                statusBox.className = "rounded-xl p-3.5 text-sm border border-red-300 bg-red-50 text-red-900";
+                statusBox.textContent = "Could not auto-classify right now. Tip: You can select 'Mark All as RED (Do Not Use)' in the dropdown to save the list offline immediately.";
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+            }
+        }
+
+        function searchSavedMeds() {
+            const query = document.getElementById('medInput').value.trim();
+            if (query) {
+                updateInstantVerdictFromLocal(query);
+                const topMatch = medicationsDB.find(med =>
+                    med.name.toLowerCase().includes(query.toLowerCase()) ||
+                    med.category.toLowerCase().includes(query.toLowerCase())
+                );
+                recordMedicationCheck({
+                    medication: topMatch ? topMatch.name : query,
+                    status: topMatch ? topMatch.status : 'orange',
+                    sourceLabel: topMatch ? 'Saved List Check' : 'Not in Saved List'
+                });
+            }
+            renderMedList();
+            scrollToMedList();
+        }
+
+        function quickJumpFilter(filter) {
+            setFilter(filter);
+            scrollToMedList();
+        }
+
+        function toggleEmergencyCard() {
+            const modal = document.getElementById('emergencyModal');
+            modal.classList.toggle('hidden');
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            
+            // Update button active styles
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-800', 'ring-red-600', 'ring-amber-500', 'ring-emerald-600');
+                if (btn.id === 'filter-all') {
+                    btn.className = 'filter-btn text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+                }
+            });
+
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (filter === 'all') {
+                activeBtn.className = 'filter-btn text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-white transition';
+            } else if (filter === 'red') {
+                activeBtn.classList.add('ring-2', 'ring-offset-1', 'ring-red-600');
+            } else if (filter === 'orange') {
+                activeBtn.classList.add('ring-2', 'ring-offset-1', 'ring-amber-500');
+            } else if (filter === 'green') {
+                activeBtn.classList.add('ring-2', 'ring-offset-1', 'ring-emerald-600');
+            }
+
+            renderMedList();
+        }
+
+        function handleSearchInput() {
+            const input = document.getElementById('medInput').value;
+            const clearBtn = document.getElementById('clearBtn');
+            const verdictBanner = document.getElementById('instantVerdictBanner');
+            
+            if (input.trim().length > 0) {
+                clearBtn.classList.remove('hidden');
+                updateInstantVerdictFromLocal(input.trim());
+            } else {
+                clearBtn.classList.add('hidden');
+                verdictBanner.classList.add('hidden');
+            }
+
+            renderMedList();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('medInput');
+            input.value = '';
+            document.getElementById('clearBtn').classList.add('hidden');
+            document.getElementById('instantVerdictBanner').classList.add('hidden');
+            currentFilter = 'all';
+            setFilter('all');
+            input.focus();
+        }
+
+        function showVerdictRectangle({ status, name, category, reason, guidance, isAI = false, sources = [] }) {
+            const banner = document.getElementById('instantVerdictBanner');
+            const themes = {
+                red: {
+                    wrapper: 'bg-red-600 text-white border-2 border-red-700',
+                    verdictTitle: 'AVOID — DO NOT USE',
+                    subBg: 'bg-red-700/60 text-red-50 border-red-500/50',
+                    sourceLink: 'bg-red-800/70 hover:bg-red-900 text-white border-red-400/40',
+                    icon: `<svg class="w-8 h-8 sm:w-10 sm:h-10 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>`
+                },
+                orange: {
+                    wrapper: 'bg-amber-500 text-slate-950 border-2 border-amber-600',
+                    verdictTitle: 'CAUTION — CHECK WITH DOCTOR',
+                    subBg: 'bg-amber-600/25 text-slate-950 border-amber-700/30',
+                    sourceLink: 'bg-amber-600/35 hover:bg-amber-600/50 text-slate-950 border-amber-800/30',
+                    icon: `<svg class="w-8 h-8 sm:w-10 sm:h-10 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`
+                },
+                green: {
+                    wrapper: 'bg-emerald-600 text-white border-2 border-emerald-700',
+                    verdictTitle: 'SAFE — GENERALLY SAFE IN MG',
+                    subBg: 'bg-emerald-700/60 text-emerald-50 border-emerald-500/50',
+                    sourceLink: 'bg-emerald-800/70 hover:bg-emerald-900 text-white border-emerald-400/40',
+                    icon: `<svg class="w-8 h-8 sm:w-10 sm:h-10 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
+                }
+            };
+
+            const t = themes[status] || themes.orange;
+            const sourcesHTML = (sources && sources.length > 0) ? `
+                <div class="mt-3 pt-2.5 border-t border-current/15">
+                    <p class="text-[11px] font-bold uppercase tracking-wider opacity-85 mb-1.5">Live Online Sources Checked:</p>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${sources.slice(0, 4).map(src => `
+                            <a href="${escapeHTML(src.uri)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg border transition ${t.sourceLink}">
+                                <span class="truncate max-w-[200px]">${escapeHTML(src.title)}</span>
+                                <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                            </a>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            banner.className = `mt-4 rounded-2xl p-4 sm:p-5 shadow-lg transition-all ${t.wrapper}`;
+            banner.innerHTML = `
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3.5">
+                        <div class="mt-0.5">${t.icon}</div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-lg sm:text-2xl font-extrabold tracking-tight uppercase">${t.verdictTitle}</span>
+                                ${isAI ? `<span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-black/20">Live Web Verified</span>` : `<span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-black/20">Saved List Match</span>`}
+                            </div>
+                            <p class="text-base sm:text-lg font-bold mt-1">${escapeHTML(name)} <span class="text-xs sm:text-sm font-medium opacity-90">(${escapeHTML(category)})</span></p>
+                        </div>
+                    </div>
+                    <button onclick="document.getElementById('instantVerdictBanner').classList.add('hidden')" class="p-1.5 rounded-lg bg-black/15 hover:bg-black/25 transition shrink-0" aria-label="Close verdict banner">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <p class="mt-3 text-sm sm:text-base font-medium leading-relaxed opacity-95">
+                    ${escapeHTML(reason)}
+                </p>
+                ${guidance ? `
+                    <div class="mt-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold border ${t.subBg}">
+                        Note: ${escapeHTML(guidance)}
+                    </div>
+                ` : ''}
+                ${sourcesHTML}
+            `;
+            banner.classList.remove('hidden');
+        }
+
+        function updateInstantVerdictFromLocal(query) {
+            const q = query.toLowerCase();
+            const matches = medicationsDB.filter(med =>
+                med.name.toLowerCase().includes(q) ||
+                med.category.toLowerCase().includes(q)
+            );
+
+            if (matches.length === 0) {
+                const banner = document.getElementById('instantVerdictBanner');
+                banner.className = "mt-4 rounded-2xl p-4 sm:p-5 shadow-md bg-slate-800 text-white border-2 border-slate-700";
+                banner.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <p class="text-sm sm:text-base font-bold">"${escapeHTML(query)}" is not in your saved list yet</p>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Click Deep Check to get an instant Red / Orange / Green safety verdict.</p>
+                        </div>
+                        <button onclick="checkWithAI()" class="bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl transition shrink-0">
+                            Search Live Online Now
+                        </button>
+                    </div>
+                `;
+                banner.classList.remove('hidden');
+                return;
+            }
+
+            // Prioritize highest-risk match first (red > orange > green)
+            const priority = { red: 1, orange: 2, green: 3 };
+            matches.sort((a, b) => (priority[a.status] || 4) - (priority[b.status] || 4));
+            const topMatch = matches[0];
+
+            showVerdictRectangle({
+                status: topMatch.status,
+                name: topMatch.name,
+                category: topMatch.category,
+                reason: topMatch.reason,
+                guidance: topMatch.alternatives,
+                isAI: false
+            });
+        }
+
+        function renderMedList() {
+            const query = document.getElementById('medInput').value.toLowerCase().trim();
+            const listContainer = document.getElementById('medList');
+            const emptyState = document.getElementById('emptyState');
+            const resultCount = document.getElementById('resultCount');
+            const listHeading = document.getElementById('listHeading');
+
+            const filtered = medicationsDB.filter(med => {
+                const matchesFilter = currentFilter === 'all' || med.status === currentFilter;
+                const matchesQuery = !query || 
+                    med.name.toLowerCase().includes(query) || 
+                    med.category.toLowerCase().includes(query) ||
+                    med.reason.toLowerCase().includes(query);
+                return matchesFilter && matchesQuery;
+            });
+
+            resultCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'medication' : 'medications'}`;
+            listHeading.textContent = query ? 'Matching Reference Medications' : 'Common Medications Reference';
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                document.getElementById('emptySearchTerm').textContent = document.getElementById('medInput').value || 'your filter';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            listContainer.innerHTML = filtered.map(med => createMedCardHTML(med)).join('');
+        }
+
+        function getStatusConfig(status) {
+            switch (status) {
+                case 'red':
+                    return {
+                        badgeBg: 'bg-red-600 text-white',
+                        cardBorder: 'border-red-200 hover:border-red-300',
+                        cardBg: 'bg-white',
+                        tintBg: 'bg-red-50/60',
+                        label: 'DO NOT USE / AVOID',
+                        icon: `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>`
+                    };
+                case 'orange':
+                    return {
+                        badgeBg: 'bg-amber-500 text-white',
+                        cardBorder: 'border-amber-200 hover:border-amber-300',
+                        cardBg: 'bg-white',
+                        tintBg: 'bg-amber-50/60',
+                        label: 'USE WITH CAUTION',
+                        icon: `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`
+                    };
+                case 'green':
+                default:
+                    return {
+                        badgeBg: 'bg-emerald-600 text-white',
+                        cardBorder: 'border-emerald-200 hover:border-emerald-300',
+                        cardBg: 'bg-white',
+                        tintBg: 'bg-emerald-50/50',
+                        label: 'GENERALLY SAFE',
+                        icon: `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`
+                    };
+            }
+        }
+
+        function createMedCardHTML(med) {
+            const cfg = getStatusConfig(med.status);
+            return `
+                <div class="${cfg.cardBg} rounded-xl border ${cfg.cardBorder} p-4 sm:p-5 shadow-sm transition">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900">${escapeHTML(med.name)}</h3>
+                                ${med.isCustom ? `<span class="text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200 px-2 py-0.5 rounded-md">Saved Custom</span>` : ''}
+                            </div>
+                            <p class="text-xs font-medium text-slate-500">${escapeHTML(med.category)}</p>
+                        </div>
+                        <div class="flex items-center gap-2 self-start sm:self-center shrink-0">
+                            <span class="${cfg.badgeBg} inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide shadow-sm">
+                                ${cfg.icon}
+                                <span>${cfg.label}</span>
+                            </span>
+                            ${med.isCustom ? `
+                                <button onclick="deleteCustomMed('${med.id}')" class="text-slate-400 hover:text-red-600 p-1 rounded-lg hover:bg-red-50 transition" title="Remove saved medication" aria-label="Remove saved medication">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <p class="text-sm text-slate-700 leading-relaxed mb-2.5">
+                        ${escapeHTML(med.reason)}
+                    </p>
+                    ${med.alternatives ? `
+                        <div class="${cfg.tintBg} rounded-lg px-3 py-2 text-xs text-slate-700 border border-slate-200/60">
+                            <span class="font-semibold text-slate-900">Clinical Note:</span> ${escapeHTML(med.alternatives)}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // Exponential backoff helper for Gemini API calls
+        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response;
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                    await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                }
+            }
+        }
+
+        // Live Online Search using Gemini API with Google Search Grounding
+        async function checkWithAI() {
+            const inputEl = document.getElementById('medInput');
+            const query = inputEl.value.trim();
+            const verdictBanner = document.getElementById('instantVerdictBanner');
+            const aiLoading = document.getElementById('aiLoading');
+            const searchBtn = document.getElementById('aiSearchBtn');
+
+            if (!query) {
+                verdictBanner.className = "mt-4 rounded-2xl p-4 sm:p-5 shadow-md bg-amber-50 text-amber-950 border-2 border-amber-300 font-medium text-sm sm:text-base";
+                verdictBanner.textContent = "Please type a medication or active ingredient name above before running a Live Online Check.";
+                verdictBanner.classList.remove('hidden');
+                inputEl.focus();
+                return;
+            }
+
+            verdictBanner.className = "mt-4 rounded-2xl p-4 sm:p-5 shadow-md bg-white border-2 border-teal-200 flex items-center space-x-3";
+            verdictBanner.innerHTML = `
+                <div class="loader shrink-0"></div>
+                <div>
+                    <p class="font-bold text-slate-900 text-base">Searching NHS / UK sources first, then US sources for "${escapeHTML(query)}"...</p>
+                    <p class="text-xs text-slate-600">Checking NHS / BNF / Myaware UK first, followed by MGFA & FDA guidance</p>
+                </div>
+            `;
+            verdictBanner.classList.remove('hidden');
+            searchBtn.disabled = true;
+            searchBtn.classList.add('opacity-70', 'cursor-not-allowed');
+
+            const systemPrompt = `You are a clinical pharmacology assistant specializing in Myasthenia Gravis (MG) medication safety.
+            You MUST search and evaluate sources in a strict two-step priority order:
+            1. FIRST (NHS / UK priority): Search NHS (nhs.uk), BNF / NICE summaries, and Myaware UK for Myasthenia Gravis cautions, contraindications, and warnings for the queried medicine, UK brand name, or active ingredient.
+            2. SECOND (US sources): Then search US sources including the Myasthenia Gravis Foundation of America (MGFA) cautionary drug list and FDA safety alerts/labels.
+            If there is any conflict or stricter warning between NHS/UK and US guidance, highlight both clearly and err on the side of the stricter safety rating.
+
+            You MUST format your response cleanly using these exact labeled lines so it can be parsed reliably:
+            STATUS: [red OR orange OR green]
+            MEDICATION: [Standardized generic and UK/US brand name(s)]
+            CLASS: [Pharmacological drug class or purpose]
+            NHS_FIRST: [1-2 sentences summarizing what NHS / UK sources say first]
+            US_SECOND: [1-2 sentences summarizing what US sources (MGFA / FDA) say second]
+            GUIDANCE: [Practical advice, safer alternatives if red/orange, or reminder to verify with pharmacist/neurologist]
+
+            Classification rules:
+            - "red": Contraindicated / Do Not Use (e.g., Fluoroquinolones, Aminoglycosides, Telithromycin, IV Magnesium, Botulinum toxin, Quinine/Quinidine, Hydroxychloroquine, D-Penicillamine, Checkpoint inhibitors).
+            - "orange": Use With Caution (e.g., Macrolides like Azithromycin, Clindamycin, Vancomycin, Beta-blockers, Calcium channel blockers, high-dose corticosteroids initiation, Benzodiazepines, Gabapentin, Statins, first-gen antihistamines, ophthalmic beta-blockers, or drugs with reported MG exacerbations).
+            - "green": Generally Considered Safe (no known interference with neuromuscular junction transmission, e.g., Paracetamol, Ibuprofen, Penicillins, Cephalosporins, SSRIs, PPIs, second-gen antihistamines).`;
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: `Check Myasthenia Gravis safety for "${query}" checking NHS / UK sources first, then US sources (MGFA / FDA).` }]
+                }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const candidate = result?.candidates?.[0];
+                const rawText = candidate?.content?.parts?.[0]?.text;
+
+                if (!rawText) throw new Error("No live search analysis returned.");
+
+                // Extract live grounding web sources and order NHS/UK sources before US sources
+                let sources = [];
+                const groundingMetadata = candidate.groundingMetadata;
+                if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                    sources = groundingMetadata.groundingAttributions
+                        .map(attr => ({
+                            uri: attr.web?.uri,
+                            title: attr.web?.title || attr.web?.uri
+                        }))
+                        .filter(s => s.uri)
+                        .sort((a, b) => {
+                            const aIsUK = /nhs\.uk|nice\.org\.uk|myaware\.org|\.uk/i.test(a.uri + ' ' + a.title);
+                            const bIsUK = /nhs\.uk|nice\.org\.uk|myaware\.org|\.uk/i.test(b.uri + ' ' + b.title);
+                            if (aIsUK && !bIsUK) return -1;
+                            if (!aIsUK && bIsUK) return 1;
+                            return 0;
+                        });
+                }
+
+                // Parse structured labeled response
+                const statusMatch = rawText.match(/STATUS:\s*(red|orange|green)/i);
+                const medMatch = rawText.match(/MEDICATION:\s*(.+)/i);
+                const classMatch = rawText.match(/CLASS:\s*(.+)/i);
+                const nhsMatch = rawText.match(/NHS_FIRST:\s*([\s\S]*?)(?=US_SECOND:|GUIDANCE:|$)/i);
+                const usMatch = rawText.match(/US_SECOND:\s*([\s\S]*?)(?=GUIDANCE:|$)/i);
+                const guidMatch = rawText.match(/GUIDANCE:\s*([\s\S]*)/i);
+
+                const nhsText = nhsMatch ? nhsMatch[1].trim() : '';
+                const usText = usMatch ? usMatch[1].trim() : '';
+                const combinedExplanation = (nhsText || usText)
+                    ? `${nhsText ? 'NHS / UK First: ' + nhsText : ''}${nhsText && usText ? ' ' : ''}${usText ? 'US Sources Second: ' + usText : ''}`
+                    : rawText.trim();
+
+                const parsedData = {
+                    status: statusMatch ? statusMatch[1].toLowerCase() : 'orange',
+                    medicationName: medMatch ? medMatch[1].trim() : query,
+                    drugClass: classMatch ? classMatch[1].trim() : 'Medication / Substance',
+                    explanation: combinedExplanation,
+                    guidance: guidMatch ? guidMatch[1].trim() : 'Always confirm with her neurologist or pharmacist before taking.',
+                    sources: sources
+                };
+
+                renderAIResult(parsedData);
+            } catch (error) {
+                const verdictBanner = document.getElementById('instantVerdictBanner');
+                verdictBanner.className = "mt-4 rounded-2xl border-2 border-slate-300 bg-white p-4 sm:p-5 shadow-md";
+                verdictBanner.innerHTML = `
+                    <div class="flex items-start space-x-3 text-slate-700">
+                        <svg class="w-6 h-6 text-amber-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div>
+                            <h3 class="font-bold text-slate-900">Could not complete Live Online Check</h3>
+                            <p class="text-sm mt-1">Please check your internet connection or consult a pharmacist directly to verify <strong>${escapeHTML(query)}</strong>.</p>
+                        </div>
+                    </div>
+                `;
+                verdictBanner.classList.remove('hidden');
+            } finally {
+                aiLoading.classList.add('hidden');
+                searchBtn.disabled = false;
+                searchBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+            }
+        }
+
+        function renderAIResult(data) {
+            // Save every searched medication into the persistent custom drugs list
+            addOrUpdateCustomMed({
+                name: data.medicationName,
+                category: data.drugClass,
+                status: data.status,
+                reason: data.explanation,
+                alternatives: data.guidance
+            });
+
+            // Record this live check in the Doctor Consultation & Check Log
+            recordMedicationCheck({
+                medication: data.medicationName,
+                status: data.status,
+                sourceLabel: 'Live Online Check (NHS First)'
+            });
+
+            // Display the prominent color-coded verdict rectangle directly under the search box
+            showVerdictRectangle({
+                status: data.status,
+                name: data.medicationName,
+                category: data.drugClass,
+                reason: data.explanation,
+                guidance: data.guidance,
+                isAI: true,
+                sources: data.sources || []
+            });
+            document.getElementById('aiResultSection').classList.add('hidden');
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag])
+            );
+        }
+    </script>
+</body>
+</html>
